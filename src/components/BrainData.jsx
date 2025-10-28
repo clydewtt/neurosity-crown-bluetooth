@@ -12,6 +12,19 @@ export const BrainData = ({ neurosity, isConnected }) => {
       return;
     }
 
+    console.log('🎧 Starting brain data streaming...');
+    
+    // Check streaming state and log streaming info
+    const streamingStateSub = neurosity.streamingState().subscribe((state) => {
+      const isBluetooth = state.activeMode === 'bluetooth';
+      console.log('📡 Streaming via:', isBluetooth ? '✅ BLUETOOTH' : state.activeMode);
+      console.log('🔄 Streaming State:', {
+        connected: state.connected,
+        activeMode: state.activeMode,
+        streamingMode: state.streamingMode
+      });
+    });
+
     // Subscribe to calm metric
     const calmSubscription = neurosity.calm().subscribe((calmData) => {
       setCalm(calmData.probability);
@@ -30,9 +43,24 @@ export const BrainData = ({ neurosity, isConnected }) => {
     // Subscribe to signal quality
     const signalQualitySubscription = neurosity.signalQuality().subscribe((quality) => {
       setSignalQuality(quality);
+      
+      // Log signal quality periodically
+      const qualityValues = Object.values(quality || {});
+      const avgQuality = qualityValues.length > 0
+        ? qualityValues.reduce((sum, ch) => sum + ch.standardDeviation, 0) / qualityValues.length
+        : 0;
+      
+      // console.log('📊 Signal Quality Update:', {
+      //   channels: qualityValues.length,
+      //   avgQuality: avgQuality.toFixed(2)
+      // });
     });
 
+    console.log('✅ Brain data subscriptions active');
+
     return () => {
+      console.log('🛑 Stopping brain data streaming...');
+      streamingStateSub.unsubscribe();
       calmSubscription.unsubscribe();
       focusSubscription.unsubscribe();
       kinesisSubscription.unsubscribe();
@@ -48,8 +76,10 @@ export const BrainData = ({ neurosity, isConnected }) => {
     );
   }
 
-  const getQualityLevel = (channels) => {
-    if (!channels || channels.length === 0) return 'unknown';
+  const getQualityLevel = (quality) => {
+    if (!quality || typeof quality !== 'object') return 'unknown';
+    const channels = Object.values(quality);
+    if (channels.length === 0) return 'unknown';
     const avgQuality = channels.reduce((sum, ch) => sum + ch.standardDeviation, 0) / channels.length;
     if (avgQuality < 10) return 'excellent';
     if (avgQuality < 20) return 'good';

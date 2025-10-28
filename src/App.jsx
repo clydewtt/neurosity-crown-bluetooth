@@ -21,6 +21,7 @@ function App() {
           onLogin={login}
           onLogout={logout}
           user={user}
+          neurosity={neurosity}
         />
         
         <BrainData 

@@ -29,6 +29,22 @@
   color: #48bb78;
 }
 
+.status-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.connection-method {
+  font-size: 0.875rem;
+  opacity: 0.9;
+}
+
+.connection-method strong {
+  text-transform: uppercase;
+}
+
 .status-indicator {
   width: 12px;
   height: 12px;

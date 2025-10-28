@@ -1,9 +1,21 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import './Connection.css';
 
-export const Connection = ({ status, error, onLogin, onLogout, user }) => {
+export const Connection = ({ status, error, onLogin, onLogout, user, neurosity }) => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [connectionMethod, setConnectionMethod] = useState(null);
+
+  useEffect(() => {
+    if (neurosity && status === 'connected') {
+      // Subscribe to streaming state changes
+      const sub = neurosity.streamingState().subscribe((state) => {
+        setConnectionMethod(state.activeMode);
+      });
+
+      return () => sub?.unsubscribe();
+    }
+  }, [neurosity, status]);
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -15,7 +27,20 @@ export const Connection = ({ status, error, onLogin, onLogout, user }) => {
       <div className="connection-panel">
         <div className="connection-status connected">
           <span className="status-indicator"></span>
-          Connected to {user.deviceNickname || 'Crown'}
+          <div className="status-info">
+            <div>Connected to {user.deviceNickname || 'Crown'}</div>
+            {connectionMethod && (
+              <div className="connection-method">
+                Connection: <strong>
+                  {connectionMethod === 'bluetooth' 
+                    ? '🔵 Bluetooth' 
+                    : connectionMethod === 'wifi'
+                    ? '📶 WiFi'
+                    : connectionMethod.toUpperCase()}
+                </strong>
+              </div>
+            )}
+          </div>
         </div>
         <button onClick={onLogout} className="btn btn-secondary">
           Disconnect
